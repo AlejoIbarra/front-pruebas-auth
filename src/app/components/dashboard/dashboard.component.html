@@ -1,0 +1,41 @@
+<div class="dashboard-container">
+  @if (user(); as currentUser) {
+    <mat-card class="user-card">
+      <mat-card-header>
+        <div mat-card-avatar class="avatar">
+          @if (currentUser.picture) {
+            <img [src]="currentUser.picture" [alt]="currentUser.name" class="avatar-image">
+          } @else {
+            <mat-icon class="avatar-icon">person</mat-icon>
+          }
+        </div>
+        <mat-card-title>¡Bienvenido, {{currentUser.name}}!</mat-card-title>
+        <mat-card-subtitle>{{currentUser.email}}</mat-card-subtitle>
+      </mat-card-header>
+
+      <mat-card-content>
+        <div class="user-info">
+          <h3>Información del Usuario</h3>
+          <mat-list>
+            <mat-list-item>
+              <mat-icon matListItemIcon>person</mat-icon>
+              <div matListItemTitle>ID: {{currentUser.id}}</div>
+            </mat-list-item>
+            <mat-list-item>
+              <mat-icon matListItemIcon>email</mat-icon>
+              <div matListItemTitle>Email: {{currentUser.email}}</div>
+            </mat-list-item>
+            <mat-list-item>
+              <mat-icon matListItemIcon>badge</mat-icon>
+              <div matListItemTitle>Nombre: {{currentUser.name}}</div>
+            </mat-list-item>
+            <mat-list-item>
+              <mat-icon matListItemIcon>security</mat-icon>
+              <div matListItemTitle>Proveedor: {{currentUser.provider}}</div>
+            </mat-list-item>
+          </mat-list>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  }
+</div>
