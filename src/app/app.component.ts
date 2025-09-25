@@ -4,6 +4,7 @@ import { RouterOutlet } from '@angular/router';
 import { NavbarComponent } from './components/navbar/navbar.component';
 import { AuthService } from './services/auth.service';
 
+
 @Component({
   selector: 'app-root',
   standalone: true,
@@ -25,5 +26,8 @@ export class AppComponent implements OnInit {
   ngOnInit(): void {
     // Manejar callback de Google OAuth2 al cargar la app
     this.authService.handleGoogleCallback();
+
+    // Rehidratar usuario si ya existe sesión
+    this.authService.loadCurrentUser();
   }
 }

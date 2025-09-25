@@ -26,35 +26,68 @@ export class AuthService {
     this.loadCurrentUser();
   }
 
-  login(credentials: LoginRequest): Observable<AuthResponse> {
-    this.loadingSignal.set(true);
-    return this.http.post<AuthResponse>(`${environment.apiUrl}/auth/login`, credentials)
-      .pipe(
-        tap(response => {
-          this.setToken(response.token);
-          this.loadCurrentUser();
-        }),
-        catchError(error => {
-          this.loadingSignal.set(false);
-          return throwError(() => error);
-        })
-      );
+login(credentials: LoginRequest): Observable<AuthResponse> {
+  this.loadingSignal.set(true);
+  return this.http.post<AuthResponse>(`${environment.apiUrl}/auth/login`, credentials)
+    .pipe(
+      tap(response => {
+        this.handleAuthSuccess(response);
+        this.loadCurrentUser();
+      }),
+      catchError(error => {
+        this.loadingSignal.set(false);
+        return throwError(() => error);
+      })
+    );
+}
+
+register(userData: RegisterRequest): Observable<AuthResponse> {
+  this.loadingSignal.set(true);
+  return this.http.post<AuthResponse>(`${environment.apiUrl}/auth/register`, userData)
+    .pipe(
+      tap(response => {
+        this.handleAuthSuccess(response);
+        this.loadCurrentUser();
+      }),
+      catchError(error => {
+        this.loadingSignal.set(false);
+        return throwError(() => error);
+      })
+    );
+}
+
+
+private handleAuthSuccess(response: any): void {
+  const token = response.accessToken || response.token;
+  if (!token) return;
+
+  this.setToken(token);
+
+  if (response.refreshToken) {
+    localStorage.setItem('refreshToken', response.refreshToken);
+  }
+}
+
+
+refreshToken(): Observable<any> {
+  const refresh = localStorage.getItem('refreshToken');
+  if (!refresh) {
+    return throwError(() => new Error('No refresh token'));
   }
 
-  register(userData: RegisterRequest): Observable<AuthResponse> {
-    this.loadingSignal.set(true);
-    return this.http.post<AuthResponse>(`${environment.apiUrl}/auth/register`, userData)
-      .pipe(
-        tap(response => {
-          this.setToken(response.token);
-          this.loadCurrentUser();
-        }),
-        catchError(error => {
-          this.loadingSignal.set(false);
-          return throwError(() => error);
-        })
-      );
-  }
+  return this.http.post<any>(`${environment.apiUrl}/auth/refresh`, { refreshToken: refresh })
+    .pipe(
+      tap(res => {
+        if (res.accessToken) {
+          this.setToken(res.accessToken);
+        }
+        if (res.refreshToken) {
+          localStorage.setItem('refreshToken', res.refreshToken);
+        }
+      })
+    );
+}
+
 
   loginWithGoogle(): void {
     // Llamar al endpoint de OAuth2 del backend
@@ -95,16 +128,20 @@ export class AuthService {
     return this.http.get<User>(`${environment.apiUrl}/auth/me`);
   }
 
-  private loadCurrentUser(): void {
+  public loadCurrentUser(): void {
     const token = this.getToken();
-    if (!token) return;
+    if (!token || !this.isTokenValid()) return;
 
     this.getCurrentUser().subscribe({
       next: user => this.currentUserSignal.set(user),
-      error: () => this.logout()
+      error: () => {
+      console.warn("No se pudo cargar el usuario");
+      this.currentUserSignal.set(null);
+      }
+
     });
   }
-
+  
   handleGoogleCallback(): void {
     if (typeof window === 'undefined') return; // evita error en SSR
 
